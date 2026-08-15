@@ -22,6 +22,33 @@ pub struct MyLinkedList<T> {
     size: usize,
 }
 
+impl<T> fmt::Debug for MyLinkedList<T>
+where
+    T: PartialEq + Copy + Display + fmt::Debug,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_string())
+    }
+}
+
+impl<T: PartialEq> PartialEq for MyLinkedList<T> {
+    fn eq(&self, other: &Self) -> bool {
+        if self.size != other.size {
+            return false;
+        }
+        let mut current_self = &self.head;
+        let mut current_other = &other.head;
+        while let (Some(curr_self), Some(curr_other)) = (current_self, current_other) {
+            if curr_self.data != curr_other.data {
+                return false;
+            }
+            current_self = &curr_self.next;
+            current_other = &curr_other.next;
+        }
+        current_self.is_none() && current_other.is_none()
+    }
+}
+
 impl<T: PartialEq> MyLinkedList<T> {
     /// Returns a new `MyLinkedList` struct.
     pub fn new() -> Self {
@@ -220,32 +247,5 @@ where
         }
         sb.push(']');
         sb
-    }
-}
-
-impl<T: PartialEq> PartialEq for MyLinkedList<T> {
-    fn eq(&self, other: &Self) -> bool {
-        if self.size != other.size {
-            return false;
-        }
-        let mut current_self = &self.head;
-        let mut current_other = &other.head;
-        while let (Some(curr_self), Some(curr_other)) = (current_self, current_other) {
-            if curr_self.data != curr_other.data {
-                return false;
-            }
-            current_self = &curr_self.next;
-            current_other = &curr_other.next;
-        }
-        current_self.is_none() && current_other.is_none()
-    }
-}
-
-impl<T> fmt::Debug for MyLinkedList<T>
-where
-    T: PartialEq + Copy + Display + fmt::Debug,
-{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.to_string())
     }
 }

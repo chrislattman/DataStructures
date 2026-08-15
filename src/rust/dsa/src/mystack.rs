@@ -9,6 +9,29 @@ pub struct MyStack<T> {
     size: usize,
 }
 
+impl<T> Debug for MyStack<T>
+where
+    T: PartialEq + Copy + Display + Debug,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_string())
+    }
+}
+
+impl<T: PartialEq> PartialEq for MyStack<T> {
+    fn eq(&self, other: &Self) -> bool {
+        if self.size != other.size {
+            return false;
+        }
+        for i in 0..self.size {
+            if other.array[i] != self.array[i] {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 impl<T: PartialEq + Copy> MyStack<T> {
     fn check_capacity(&mut self) {
         if self.array.capacity() == 0 {
@@ -95,28 +118,5 @@ impl<T: PartialEq + Copy + Display> MyStack<T> {
         }
         sb.push(']');
         sb
-    }
-}
-
-impl<T: PartialEq> PartialEq for MyStack<T> {
-    fn eq(&self, other: &Self) -> bool {
-        if self.size != other.size {
-            return false;
-        }
-        for i in 0..self.size {
-            if other.array[i] != self.array[i] {
-                return false;
-            }
-        }
-        true
-    }
-}
-
-impl<T> Debug for MyStack<T>
-where
-    T: PartialEq + Copy + Display + Debug,
-{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.to_string())
     }
 }

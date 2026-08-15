@@ -13,12 +13,45 @@ const DEFAULT_CAPACITY_ARRAY_LIST: usize = 10;
 const MIN_ARR_LEN_THRESHOLD_ARRAY_LIST: usize = 100;
 
 /// An array list data structure.
+/// 
+/// Instead of manually implementing the `Debug` and `PartialEq` traits,
+/// you can have Rust automatically implement them:
+/// 
+/// ```
+/// #[derive(Debug, PartialEq)]
+/// pub struct MyArrayList<T> { ... }
+/// ```
+/// 
+/// Implementing the `Display` trait gives the `to_string()` method for free.
 pub struct MyArrayList<T> {
     // It is not straightforward to try to dynamically allocate a fixed size
     // generic array of size n of type Box<[T]>
     // Several crates address similar issues: arrayvec, heapless, generic_array
     array: Vec<T>,
     size: usize,
+}
+
+impl<T> Debug for MyArrayList<T>
+where
+    T: PartialEq + Copy + Display + Debug,
+{
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_string())
+    }
+}
+
+impl<T: PartialEq> PartialEq for MyArrayList<T> {
+    fn eq(&self, other: &Self) -> bool {
+        if self.size != other.size {
+            return false;
+        }
+        for i in 0..self.size {
+            if other.array[i] != self.array[i] {
+                return false;
+            }
+        }
+        true
+    }
 }
 
 impl<T> MyArrayList<T>
@@ -191,29 +224,6 @@ where
         }
         sb.push(']');
         sb
-    }
-}
-
-impl<T: PartialEq> PartialEq for MyArrayList<T> {
-    fn eq(&self, other: &Self) -> bool {
-        if self.size != other.size {
-            return false;
-        }
-        for i in 0..self.size {
-            if other.array[i] != self.array[i] {
-                return false;
-            }
-        }
-        true
-    }
-}
-
-impl<T> Debug for MyArrayList<T>
-where
-    T: PartialEq + Copy + Display + Debug,
-{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.to_string())
     }
 }
 
