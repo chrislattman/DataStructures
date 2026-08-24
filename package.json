@@ -2,6 +2,9 @@
   "type": "module",
   "name": "dsa",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
   "files": ["src/typescript/dsa/*.ts"],
   "scripts": {
     "start": "npx tsx src/typescript/main.ts",

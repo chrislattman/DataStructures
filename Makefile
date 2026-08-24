@@ -211,7 +211,7 @@ libcpp:
 	@echo "Can't produce C++ library due to presence of generics."
 
 libpy:
-	pip wheel --no-deps -w dist .
+	pip3 wheel --no-deps -w dist .
 	python3 -m build --sdist
 	rm -rf build src/python/dsa.egg-info
 
@@ -225,8 +225,8 @@ updatecpp:
 	@echo "Update C++ dependencies with your package manager."
 
 updatepy:
-	pip-compile --extra=dev pyproject.toml --upgrade
-	pip install -r requirements.txt
+	pip-compile --extra=dev --generate-hashes --allow-unsafe pyproject.toml --upgrade
+	pip3 install -r requirements.txt
 
 updatets:
 	npm update
@@ -252,4 +252,4 @@ clean:
 		src/python/dsa/__pycache__ test/python/dsa/__pycache__ \
 		.mypy_cache bin jacoco.exec *-coverage-report .coverage coverage.out \
 		dist dsa-1.0.0.tgz target *.profdata *.profraw src/rust/dsa/*.profraw \
-		src/rust/dsa-tester/*.profraw test/cpp/dsa/*.gc* *.info src/python/dsa.egg-info
+		src/rust/dsa-tester/*.profraw test/cpp/dsa/*.gc* *.info src/dsa.egg-info

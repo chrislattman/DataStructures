@@ -17,7 +17,7 @@ const MIN_ARR_LEN_THRESHOLD_ARRAY_LIST: usize = 100;
 /// Instead of manually implementing the `Debug` and `PartialEq` traits,
 /// you can have Rust automatically implement them:
 /// 
-/// ```
+/// ```ignore
 /// #[derive(Debug, PartialEq)]
 /// pub struct MyArrayList<T> { ... }
 /// ```
