@@ -25,9 +25,9 @@ runts:
 	npm start
 
 rungo:
-	go build -ldflags="-s -w" ./src/go
+	go build -o main -ldflags="-s -w" ./src/go/dsa-tester
 	./main
-	# go run ./src/go
+	# go run ./src/go/dsa-tester
 
 runrust:
 	RUSTFLAGS=-Awarnings cargo build -q --release # don't set RUSTFLAGS env var in practice
@@ -65,9 +65,9 @@ lintts:
 	npm run lint
 
 lintgo:
-	gofmt -w src/go/main.go
+	gofmt -w src/go/dsa-tester/main.go
 	gofmt -w src/go/dsa/*.go
-	go vet src/go/main.go
+	go vet src/go/dsa-tester/main.go
 	go vet src/go/dsa/*.go
 
 lintrust:
@@ -167,8 +167,8 @@ debugts:
 	# npm run debug
 
 debuggo:
-	go build ./src/go
-	# dlv debug ./src/go
+	go build ./src/go/dsa-tester
+	# dlv debug ./src/go/dsa-tester
 
 debugrust:
 	cargo build -q
@@ -211,9 +211,7 @@ libcpp:
 	@echo "Can't produce C++ library due to presence of generics."
 
 libpy:
-	pip3 wheel --no-deps -w dist .
-	python3 -m build --sdist
-	rm -rf build src/python/dsa.egg-info
+	python3 -m build
 
 libts:
 	npm pack
@@ -234,6 +232,7 @@ updatets:
 
 updatego:
 	cd src/go/dsa; go get -u; go mod tidy
+	cd src/go/dsa-tester; go get -u; go mod tidy
 
 updaterust:
 	cargo update
@@ -251,5 +250,6 @@ clean:
 	rm -rf *.jar main main* src/java/Main.class src/java/dsa/*.class out public \
 		src/python/dsa/__pycache__ test/python/dsa/__pycache__ \
 		.mypy_cache bin jacoco.exec *-coverage-report .coverage coverage.out \
-		dist dsa-1.0.0.tgz target *.profdata *.profraw src/rust/dsa/*.profraw \
-		src/rust/dsa-tester/*.profraw test/cpp/dsa/*.gc* *.info src/dsa.egg-info
+		dist target *.profdata *.profraw src/rust/dsa/*.profraw \
+		src/rust/dsa-tester/*.profraw test/cpp/dsa/*.gc* *.info \
+		src/typescript/*.js* src/typescript/dsa/*.js* test/typescript/dsa/*.js*

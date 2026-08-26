@@ -10,19 +10,19 @@ type MySPSCArrayQueue[T comparable] struct {
 	mask   int32
 	buffer []T
 	// _pad0  [16]int32 // padding to avoid false sharing on same 64 byte cache line
-	head   int32
+	head int32
 	// _pad1  [15]int32	// padding to avoid false sharing on same 64 byte cache line
-	tail   int32
+	tail int32
 	// _pad2  [15]int32	// padding to avoid false sharing on same 64 byte cache line
 }
 
 // Returns a lock-free SPSC queue with a usable capacity of 2^k - 1.
 func NewMySPSCArrayQueue[T comparable](k int) *MySPSCArrayQueue[T] {
-    capacity := 1 << k
-    return &MySPSCArrayQueue[T]{
-        mask:   int32(capacity - 1),
-        buffer: make([]T, capacity),
-    }
+	capacity := 1 << k
+	return &MySPSCArrayQueue[T]{
+		mask:   int32(capacity - 1),
+		buffer: make([]T, capacity),
+	}
 }
 
 // Checks if this lock-free SPSC queue has no elements.
@@ -61,6 +61,6 @@ func (m *MySPSCArrayQueue[T]) Poll() T {
 		return zero
 	}
 	value := m.buffer[currentHead]
-	atomic.StoreInt32(&m.head, (currentHead + 1) & m.mask)
+	atomic.StoreInt32(&m.head, (currentHead+1)&m.mask)
 	return value
 }

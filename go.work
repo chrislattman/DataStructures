@@ -1,6 +1,6 @@
-go 1.23.2
+go 1.26.5
 
 use (
-	./src/go
 	./src/go/dsa
+	./src/go/dsa-tester
 )

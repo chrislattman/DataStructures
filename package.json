@@ -11,7 +11,7 @@
     "lint": "npx eslint **/*.ts",
     "coverage": "npx jest --coverage --verbose",
     "test": "npx jest --verbose",
-    "debug": "node inspect src/typescript/main.ts",
+    "debug": "node --inspect-brk -r ts-node/register src/typescript/main.ts",
     "docs": "npx typedoc --excludePrivate --readme none --name DataStructures src/typescript/dsa/*.ts"
   },
   "dependencies": {

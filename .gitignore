@@ -60,7 +60,7 @@ __pycache__/
 .DS_Store
 out/
 public/
-main*
+main
 .mypy_cache/
 jacoco.exec
 bin/
@@ -74,7 +74,8 @@ dsa-*.tgz
 target/
 *.profraw
 *.profdata
-src/go/dsa/mock*.go
 *.gc*
 *.info
-src/dsa.egg-info/*
+src/typescript/*.js*
+src/typescript/dsa/*.js*
+test/typescript/dsa/*.js*
