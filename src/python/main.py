@@ -2,11 +2,10 @@ import bisect
 import heapq
 import random
 
-from sortedcontainers import SortedSet # SortedDict available
-
 from dsa.algorithms import Algorithms
 from dsa.myarraylist import MyArrayList
 from dsa.myhashmap import MyHashMap
+from sortedcontainers import SortedSet  # SortedDict available
 
 NUMS_LENGTH = 10
 

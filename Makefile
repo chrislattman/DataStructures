@@ -2,7 +2,7 @@ SHELL=/bin/bash
 
 CPP_FLAGS=-Wall -Wextra -pedantic -std=c++23
 CPP_TEST_LIBS=-lgtest -lgtest_main -lgmock -pthread
-MOCK=lib/mockito-core-5.9.0.jar:lib/byte-buddy-1.14.11.jar:lib/objenesis-3.3.jar
+MOCK=lib/mockito-core-5.9.0.jar:lib/byte-buddy-1.18.9.jar:lib/objenesis-3.6.jar
 
 OS=$(shell echo `uname`)
 ifeq ($(OS),Darwin)
@@ -35,7 +35,7 @@ runrust:
 	# cargo run -q
 
 lintjava:
-	java -jar lib/checkstyle-10.13.0-all.jar -c lib/checks.xml src/java/dsa
+	java -jar lib/checkstyle-14.0.0-all.jar -c lib/checks.xml src/java/dsa
 
 lintcpp:
 	cppcheck --std=c++14 --language=c++ src/cpp src/cpp/dsa/*.h*
@@ -76,7 +76,7 @@ lintrust:
 
 coveragejava: testjava
 	rm bin/dsa/*Test.class # excluding tests from code coverage report
-	java -jar lib/org.jacoco.cli-0.8.9-nodeps.jar report jacoco.exec \
+	java -jar lib/org.jacoco.cli-0.8.15-nodeps.jar report jacoco.exec \
 		--classfiles bin --sourcefiles src/java --html java-coverage-report
 	open java-coverage-report/index.html
 
@@ -92,7 +92,7 @@ coveragecpp:
 	rm *.gcov
 	# Let's happily ignore all of these errors
 	lcov --ignore-errors format,format,unsupported,inconsistent,inconsistent --capture --directory test/cpp/dsa --output-file coverage.info
-	lcov --ignore-errors format --remove coverage.info "/usr/local/include/*" "*/v1/*" "test/*" --output-file coverage.filtered.info
+	lcov --ignore-errors format --remove coverage.info "test/*" --output-file coverage.filtered.info
 	genhtml --ignore-errors unsupported,unsupported,inconsistent,inconsistent,corrupt,category,category coverage.filtered.info --output-directory cpp-coverage-report
 	open cpp-coverage-report/index.html
 
@@ -126,16 +126,16 @@ coveragerust:
 
 testjava:
 	javac -d bin src/java/dsa/*.java
-	javac -d bin -cp bin:lib/junit-platform-console-standalone-1.9.3.jar:$(MOCK) \
+	javac -d bin -cp bin:lib/junit-platform-console-standalone-1.14.4.jar:$(MOCK) \
 		test/java/dsa/*.java
-	java -javaagent:lib/org.jacoco.agent-0.8.9-runtime.jar \
-		-javaagent:lib/byte-buddy-agent-1.14.11.jar \
+	java -javaagent:lib/org.jacoco.agent-0.8.15-runtime.jar \
+		-javaagent:lib/byte-buddy-agent-1.18.9.jar \
 		-Xshare:off \
-		-jar lib/junit-platform-console-standalone-1.9.3.jar \
+		-jar lib/junit-platform-console-standalone-1.14.4.jar \
 		-cp bin:$(MOCK) --scan-classpath --fail-if-no-tests
 
 testcpp:
-	g++ $(CPP_FLAGS) -O2 -Isrc/cpp/dsa -o main test/cpp/dsa/*.cpp $(CPP_TEST_LIBS)
+	g++ $(CPP_FLAGS) -fsanitize=address -fno-omit-frame-pointer -O1 -g -Isrc/cpp/dsa -o main test/cpp/dsa/*.cpp $(CPP_TEST_LIBS)
 	./main
 
 testpy:

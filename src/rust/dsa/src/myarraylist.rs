@@ -13,15 +13,15 @@ const DEFAULT_CAPACITY_ARRAY_LIST: usize = 10;
 const MIN_ARR_LEN_THRESHOLD_ARRAY_LIST: usize = 100;
 
 /// An array list data structure.
-/// 
+///
 /// Instead of manually implementing the `Debug` and `PartialEq` traits,
 /// you can have Rust automatically implement them:
-/// 
+///
 /// ```ignore
 /// #[derive(Debug, PartialEq)]
 /// pub struct MyArrayList<T> { ... }
 /// ```
-/// 
+///
 /// Implementing the `Display` trait gives the `to_string()` method for free.
 pub struct MyArrayList<T> {
     // It is not straightforward to try to dynamically allocate a fixed size
