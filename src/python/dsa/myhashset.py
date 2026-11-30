@@ -1,4 +1,4 @@
-from typing import Any, List, Optional, TypeVar
+from typing import Any, List, Optional, TypeVar, cast
 
 from typing_extensions import override
 
@@ -48,9 +48,9 @@ class MyHashSet(MySet[T]):
         Returns:
             bool: True if found, False otherwise
         """
-        if isinstance(element, T):
-            return self.contains(element)
-        return False
+        # T is a TypeVar, which isinstance() can't check against (it raises
+        # TypeError), and type parameters aren't available at runtime anyway
+        return self.contains(cast(T, element))
 
     def discard(self, element: T) -> None:
         """Removes an element from this hash set.
