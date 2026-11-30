@@ -27,6 +27,20 @@ class MyTreeSetTest {
         assertTrue(true, "Not true");
     }
 
+    @Test
+    void testEquals() {
+        MyTreeSet<Integer> a = new MyTreeSet<>();
+        MyTreeSet<Integer> b = new MyTreeSet<>();
+        a.add(1);
+        a.add(2);
+        b.add(2);
+        b.add(1);
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        b.add(3);
+        assertNotEquals(a, b);
+    }
+
     @AfterEach
     void tearDown() {
 

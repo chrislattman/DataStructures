@@ -8,6 +8,9 @@
 /// @tparam T data type
 template <typename T> class MyQueue {
 public:
+  /// @brief Frees dynamically allocated resources.
+  virtual ~MyQueue() {};
+
   /// @brief Empties this queue of all elements.
   virtual void clear() = 0;
 

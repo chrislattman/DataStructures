@@ -9,6 +9,11 @@ package dsa;
 public class MyPriorityQueue<T extends Comparable<? super T>>
     implements MyQueue<T> {
     /**
+     * Multiplier used when combining element hashes in hashCode().
+     */
+    private static final int HASH_MULTIPLIER = 31;
+
+    /**
      * Internal array used by this priority queue.
      */
     private T[] array;
@@ -112,7 +117,12 @@ public class MyPriorityQueue<T extends Comparable<? super T>>
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: equal contents give equal hashes.
+        int hash = 1;
+        for (Object element : toArray()) {
+            hash = HASH_MULTIPLIER * hash + java.util.Objects.hashCode(element);
+        }
+        return hash;
     }
 
     @Override
@@ -194,7 +204,7 @@ public class MyPriorityQueue<T extends Comparable<? super T>>
 
     @Override
     public Object[] toArray() {
-        Object[] arrayCopy = new Object[array.length];
+        Object[] arrayCopy = new Object[size];
         System.arraycopy(array, 0, arrayCopy, 0, size);
         return arrayCopy;
     }

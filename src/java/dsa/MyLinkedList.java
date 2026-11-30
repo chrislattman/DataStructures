@@ -7,6 +7,11 @@ package dsa;
  */
 public class MyLinkedList<T> implements MyList<T> {
     /**
+     * Multiplier used when combining element hashes in hashCode().
+     */
+    private static final int HASH_MULTIPLIER = 31;
+
+    /**
      * Internal head node used by this linked list.
      */
     private Node<T> head;
@@ -108,7 +113,12 @@ public class MyLinkedList<T> implements MyList<T> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: equal contents give equal hashes.
+        int hash = 1;
+        for (Object element : toArray()) {
+            hash = HASH_MULTIPLIER * hash + java.util.Objects.hashCode(element);
+        }
+        return hash;
     }
 
     @Override

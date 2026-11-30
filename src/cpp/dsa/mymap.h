@@ -10,6 +10,9 @@
 /// @tparam V value data type
 template <typename K, typename V> class MyMap {
 public:
+  /// @brief Frees dynamically allocated resources.
+  virtual ~MyMap() {};
+
   /// @brief Empties this map of all key-value pairs.
   virtual void clear() = 0;
 
@@ -46,7 +49,8 @@ public:
 
   /// @brief Returns a copy of the keys in this map.
   ///
-  /// @return a list of the keys
+  /// @return a newly allocated list of the keys; the caller owns it and must
+  /// delete it
   virtual MyList<K> *keyList() const = 0;
 
   /// @brief Inserts a key-value pair into this map. Null keys and NULL values
@@ -114,6 +118,7 @@ public:
 
   /// @brief Returns a copy of the values in this map.
   ///
-  /// @return a list of the values
+  /// @return a newly allocated list of the values; the caller owns it and must
+  /// delete it
   virtual MyList<V> *values() const = 0;
 };

@@ -1,7 +1,8 @@
 #pragma once
 
-#include <cstring>
 #include <sstream>
+#include <stdexcept>
+#include <utility>
 
 #include "myarraylist.hpp"
 #include "mymap.h"
@@ -88,22 +89,23 @@ private:
   /// @brief Increases the map size and rehashes the key-value pairs when load
   /// factor has been surpassed.
   void resizeMap() {
-    K *keysCopy = new K[map_length];
-    V *valuesCopy = new V[map_length];
-    memcpy(keysCopy, keys, map_length * sizeof(K));
-    memcpy(valuesCopy, value_array, map_length * sizeof(V));
-    K *newKeys = new K[map_length * 2];
-    V *newValues = new V[map_length * 2];
-    delete[] keys;
-    delete[] value_array;
-    keys = newKeys;
-    value_array = newValues;
-    for (unsigned int i = 0; i < map_length; i++) {
-      put(keysCopy[i], valuesCopy[i]);
+    K *oldKeys = keys;
+    V *oldValues = value_array;
+    unsigned int oldLength = map_length;
+    // "()" value-initializes the slots (e.g. 0 for int), which this map relies
+    // on to recognize empty slots. Without it they hold garbage.
+    keys = new K[oldLength * 2]();
+    value_array = new V[oldLength * 2]();
+    map_length = oldLength * 2;
+    map_size = 0;
+    // Re-insert live entries (removed entries/tombstones are dropped).
+    for (unsigned int i = 0; i < oldLength; i++) {
+      if (oldKeys[i] != K(NULL)) {
+        put(oldKeys[i], oldValues[i]);
+      }
     }
-    delete[] keysCopy;
-    delete[] valuesCopy;
-    map_length *= 2;
+    delete[] oldKeys;
+    delete[] oldValues;
   }
 
 public:
@@ -117,8 +119,8 @@ public:
     if (loadFactor <= 0) {
       throw std::invalid_argument("Load factor is nonpositive");
     }
-    keys = new K[initialCapacity];
-    value_array = new V[initialCapacity];
+    keys = new K[initialCapacity]();
+    value_array = new V[initialCapacity]();
     this->loadFactor = loadFactor;
     map_length = initialCapacity;
     map_size = 0;
@@ -135,6 +137,43 @@ public:
   /// 16 and a default load factor of 0.75.
   MyHashMap() : MyHashMap(defaultCapacity, defaultLoadFactor) {}
 
+  /// @brief Constructs a hash map instance with the copied contents of another
+  /// hash map.
+  ///
+  /// @param map other hash map to deep copy from
+  MyHashMap(const MyHashMap &map)
+      : keys(new K[map.map_length]()), value_array(nullptr),
+        map_size(map.map_size), map_length(map.map_length),
+        loadFactor(map.loadFactor) {
+    try {
+      value_array = new V[map.map_length]();
+      std::copy(map.keys, map.keys + map_length, keys);
+      std::copy(map.value_array, map.value_array + map_length, value_array);
+    } catch (...) {
+      delete[] keys;
+      delete[] value_array;
+      throw;
+    }
+  }
+
+  /// @brief Reinitalizes assignee (left hand side) hash map instance from
+  /// another hash map.
+  ///
+  /// @param map other hash map to deep copy from
+  /// @return updated version of assignee map
+  MyHashMap &operator=(const MyHashMap &map) {
+    if (this != &map) {
+      // Copy-and-swap: if copying throws, *this is left unchanged.
+      MyHashMap tmp(map);
+      std::swap(keys, tmp.keys);
+      std::swap(value_array, tmp.value_array);
+      std::swap(map_size, tmp.map_size);
+      std::swap(map_length, tmp.map_length);
+      std::swap(loadFactor, tmp.loadFactor);
+    }
+    return *this;
+  }
+
   /// @brief Frees dynamically allocated resources.
   virtual ~MyHashMap() {
     delete[] keys;
@@ -145,8 +184,8 @@ public:
   void clear() {
     delete[] keys;
     delete[] value_array;
-    keys = new K[defaultCapacity];
-    value_array = new V[defaultCapacity];
+    keys = new K[defaultCapacity]();
+    value_array = new V[defaultCapacity]();
     map_length = defaultCapacity;
     map_size = 0;
   }
@@ -165,7 +204,7 @@ public:
   /// @return true if value was found, false otherwise
   bool containsValue(const V &value) const {
     for (unsigned int i = 0; i < map_length; i++) {
-      if (value == value_array[i]) {
+      if (keys[i] != K(NULL) && value == value_array[i]) {
         return true;
       }
     }
@@ -183,15 +222,13 @@ public:
     if (map.size() != map_size) {
       return false;
     }
-    MyList<K> *other_keys = map.keyList();
-    MyList<V> *other_values = map.values();
-    bool retval = false;
-    if (other_keys == keyList() && other_values == values()) {
-      retval = true;
+    // Same size, and every key here maps to the same value there.
+    for (unsigned int i = 0; i < map_length; i++) {
+      if (keys[i] != K(NULL) && map.get(keys[i]) != value_array[i]) {
+        return false;
+      }
     }
-    delete other_keys;
-    delete other_values;
-    return retval;
+    return true;
   }
 
   /// @brief Returns the value associated with the specified key.
@@ -200,14 +237,15 @@ public:
   /// @return value associated with key, or NULL if key was not found
   V get(const K &key) const { return getOrDefault(key, V(NULL)); }
 
-  /// @brief Returns the value associated with the specified key.
-  /// Can also be used to modify the hash map.
+  /// @brief Returns a reference to the value associated with the specified
+  /// key. Can be used to modify an existing key's value.
   ///
   /// @param key key to search for
-  /// @return value associated with key, or NULL if key was not found
+  /// @return reference to the value associated with key
+  /// @throws std::out_of_range if key was not found
   V &operator[](const K &key) {
     if (key == K(NULL)) {
-      return V(NULL);
+      throw std::out_of_range("Key not found");
     }
     unsigned int hash = (unsigned int)Hash{}(key);
     for (unsigned int i = 0; i < map_length; i++) {
@@ -217,10 +255,10 @@ public:
         return value_array[mapIndex];
       }
       if (currentKey == K(NULL) && value_array[mapIndex] == V(NULL)) {
-        return V(NULL);
+        break;
       }
     }
-    return V(NULL);
+    throw std::out_of_range("Key not found");
   }
 
   /// @brief Returns the value associated with the specified key, or a default
@@ -254,7 +292,8 @@ public:
 
   /// @brief Returns a copy of the keys in this map.
   ///
-  /// @return a list of the keys
+  /// @return a newly allocated list of the keys; the caller owns it and must
+  /// delete it
   MyList<K> *keyList() const {
     MyList<K> *list = new MyArrayList<K>();
     for (unsigned int i = 0; i < map_length; i++) {
@@ -393,11 +432,12 @@ public:
 
   /// @brief Returns a copy of the values in this map.
   ///
-  /// @return a list of the values
+  /// @return a newly allocated list of the values; the caller owns it and must
+  /// delete it
   MyList<V> *values() const {
     MyList<V> *list = new MyArrayList<V>();
     for (unsigned int i = 0; i < map_length; i++) {
-      if (value_array[i] != V(NULL)) {
+      if (keys[i] != K(NULL)) {
         list->add(value_array[i]);
       }
     }

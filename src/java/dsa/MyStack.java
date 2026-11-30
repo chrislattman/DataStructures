@@ -8,6 +8,11 @@ package dsa;
 @SuppressWarnings("unchecked")
 public class MyStack<T> {
     /**
+     * Multiplier used when combining element hashes in hashCode().
+     */
+    private static final int HASH_MULTIPLIER = 31;
+
+    /**
      * Internal array used by this stack.
      */
     private T[] array;
@@ -78,7 +83,12 @@ public class MyStack<T> {
      */
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: equal contents give equal hashes.
+        int hash = 1;
+        for (Object element : toArray()) {
+            hash = HASH_MULTIPLIER * hash + java.util.Objects.hashCode(element);
+        }
+        return hash;
     }
 
     /**
@@ -113,6 +123,7 @@ public class MyStack<T> {
         }
         T element = array[size - 1];
         --size;
+        array[size] = null; // drop stale reference so it can be GC'd
         checkCapacity();
         return element;
     }

@@ -49,6 +49,24 @@ impl<T: PartialEq> PartialEq for MyLinkedList<T> {
     }
 }
 
+impl<T> MyLinkedList<T> {
+    /// Frees nodes one at a time. Dropping `head` directly would make each
+    /// `Box<Node>` drop the next one recursively, overflowing the stack on
+    /// long lists.
+    fn free_nodes(&mut self) {
+        let mut current = self.head.take();
+        while let Some(mut node) = current {
+            current = node.next.take();
+        }
+    }
+}
+
+impl<T> Drop for MyLinkedList<T> {
+    fn drop(&mut self) {
+        self.free_nodes();
+    }
+}
+
 impl<T: PartialEq> MyLinkedList<T> {
     /// Returns a new `MyLinkedList` struct.
     pub fn new() -> Self {
@@ -101,7 +119,7 @@ where
     }
 
     fn clear(&mut self) {
-        self.head = None;
+        self.free_nodes();
         self.size = 0;
     }
 
@@ -232,7 +250,13 @@ where
     }
 
     fn to_array(&self) -> Box<[T]> {
-        todo!()
+        let mut elements = Vec::with_capacity(self.size);
+        let mut current = &self.head;
+        while let Some(curr) = current {
+            elements.push(curr.data);
+            current = &curr.next;
+        }
+        elements.into_boxed_slice()
     }
 
     fn to_string(&self) -> String {
@@ -247,5 +271,39 @@ where
         }
         sb.push(']');
         sb
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_remove() {
+        let mut mylinkedlist = MyLinkedList::new();
+        for i in 0..5 {
+            mylinkedlist.add(None, i).unwrap();
+        }
+        assert_eq!(0, mylinkedlist.remove(0).unwrap());
+        assert_eq!(3, mylinkedlist.remove(2).unwrap());
+        assert!(mylinkedlist.remove_element(1));
+        assert!(mylinkedlist.remove_element(4));
+        assert_eq!("[2]", mylinkedlist.to_string());
+        assert_eq!(&[2], &*mylinkedlist.to_array());
+    }
+
+    #[test]
+    fn test_long_list_drop_and_clear() {
+        // Recursive Box drops would overflow the (small) test thread stack.
+        let mut mylinkedlist = MyLinkedList::new();
+        for i in 0..1_000_000 {
+            mylinkedlist.add(Some(0), i).unwrap();
+        }
+        mylinkedlist.clear();
+        assert!(mylinkedlist.is_empty());
+        for i in 0..1_000_000 {
+            mylinkedlist.add(Some(0), i).unwrap();
+        }
+        drop(mylinkedlist);
     }
 }

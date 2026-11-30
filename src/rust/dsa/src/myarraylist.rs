@@ -3,6 +3,7 @@ use std::fmt::{self, Debug, Display};
 use crate::mylist::{MyList, MyListError};
 
 /// A basic MAX macro in Rust.
+#[allow(unused_macros)] // kept for reference; no longer used
 macro_rules! rust_max {
     ($a:expr, $b:expr) => {
         if $a > $b { $a } else { $b }
@@ -62,16 +63,22 @@ where
         if self.array.capacity() == 0 {
             self.array = Vec::with_capacity(DEFAULT_CAPACITY_ARRAY_LIST);
         } else if self.size == self.array.capacity() {
-            let mut new_array = Vec::with_capacity(self.size * 2);
-            new_array[..self.size].copy_from_slice(&self.array);
-            self.array = new_array;
+            self.resize(self.size * 2);
         } else if self.array.capacity() > MIN_ARR_LEN_THRESHOLD_ARRAY_LIST
             && self.size * 2 < self.array.capacity()
         {
-            let mut new_array = Vec::with_capacity(self.array.capacity() / 2);
-            new_array[..self.size].copy_from_slice(&self.array[..self.size]);
-            self.array = new_array;
+            self.resize(self.array.capacity() / 2);
         }
+    }
+
+    /// Moves the elements into a new internal array with the given capacity.
+    ///
+    /// `Vec::with_capacity` returns an *empty* Vec (len 0), so the elements
+    /// are appended with `extend_from_slice` rather than written by index.
+    fn resize(&mut self, new_capacity: usize) {
+        let mut new_array = Vec::with_capacity(new_capacity);
+        new_array.extend_from_slice(&self.array[..self.size]);
+        self.array = new_array;
     }
 
     // Doesn't need to be a impl method, could be a static method instead
@@ -106,20 +113,13 @@ where
     T: PartialEq + Copy + Display,
 {
     fn add(&mut self, index: Option<usize>, element: T) -> Result<(), MyListError> {
-        // Just to ensure there are elements in the array
-        if self.array.is_empty() {
-            for _ in 0..self.array.capacity() {
-                self.array.push(element);
-            }
-        }
-
         if let Some(idx) = index {
             self.check_index(idx, self.size + 1)?;
             self.check_capacity();
-            if rust_max!(self.size, idx) == self.size {
-                // idx < self.size
-                self.array.copy_within(idx..self.size, idx + 1);
-            }
+            // The Vec's len tracks size: grow it by one, then shift
+            // [idx, size) right to open a gap at idx.
+            self.array.push(element);
+            self.array.copy_within(idx..self.size, idx + 1);
             self.array[idx] = element;
             self.size += 1;
             Ok(())
@@ -180,6 +180,7 @@ where
         if index < self.size {
             self.array.copy_within((index + 1)..=self.size, index);
         }
+        self.array.truncate(self.size);
         self.check_capacity();
         Ok(element)
     }
@@ -191,6 +192,7 @@ where
                 if i < self.size {
                     self.array.copy_within((i + 1)..=self.size, i);
                 }
+                self.array.truncate(self.size);
                 self.check_capacity();
                 return true;
             }
@@ -210,7 +212,7 @@ where
     }
 
     fn to_array(&self) -> Box<[T]> {
-        todo!()
+        Box::from(&self.array[..self.size])
     }
 
     fn to_string(&self) -> String {
@@ -339,6 +341,40 @@ mod tests {
         assert_eq!("[5]", myarraylist.to_string());
         myarraylist.add(None, 6).unwrap();
         assert_eq!("[5, 6]", myarraylist.to_string());
+    }
+
+    #[test]
+    fn test_grow_and_shrink() {
+        // More than the default capacity (10) and past the shrink threshold
+        let mut myarraylist = MyArrayList::new();
+        for i in 0..500 {
+            myarraylist.add(None, i).unwrap();
+        }
+        myarraylist.add(Some(0), -1).unwrap();
+        myarraylist.add(Some(250), -2).unwrap();
+        assert_eq!(502, myarraylist.size());
+        assert_eq!(-1, myarraylist.get(0).unwrap());
+        assert_eq!(-2, myarraylist.get(250).unwrap());
+        assert_eq!(499, myarraylist.get(501).unwrap());
+        for _ in 0..450 {
+            myarraylist.remove(0).unwrap();
+        }
+        assert_eq!(52, myarraylist.size());
+        assert_eq!(499, myarraylist.get(51).unwrap());
+        assert!(myarraylist.remove_element(499));
+        assert_eq!(51, myarraylist.size());
+    }
+
+    #[test]
+    fn test_to_array() {
+        let mut myarraylist = MyArrayList::new();
+        for i in 0..12 {
+            myarraylist.add(None, i).unwrap();
+        }
+        assert_eq!(
+            (0..12).collect::<Vec<_>>().as_slice(),
+            &*myarraylist.to_array()
+        );
     }
 
     #[test]

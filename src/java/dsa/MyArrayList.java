@@ -8,6 +8,11 @@ package dsa;
 @SuppressWarnings("unchecked")
 public class MyArrayList<T> implements MyList<T> {
     /**
+     * Multiplier used when combining element hashes in hashCode().
+     */
+    private static final int HASH_MULTIPLIER = 31;
+
+    /**
      * Internal array used by this array list.
      */
     private T[] array;
@@ -110,7 +115,12 @@ public class MyArrayList<T> implements MyList<T> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: equal contents give equal hashes.
+        int hash = 1;
+        for (Object element : toArray()) {
+            hash = HASH_MULTIPLIER * hash + java.util.Objects.hashCode(element);
+        }
+        return hash;
     }
 
     @Override
@@ -146,6 +156,7 @@ public class MyArrayList<T> implements MyList<T> {
         if (index < size) {
             System.arraycopy(array, index + 1, array, index, size - index);
         }
+        array[size] = null; // drop stale reference so it can be GC'd
         checkCapacity();
         return element;
     }
@@ -158,6 +169,7 @@ public class MyArrayList<T> implements MyList<T> {
                 if (i < size) {
                     System.arraycopy(array, i + 1, array, i, size - i);
                 }
+                array[size] = null; // drop stale reference so it can be GC'd
                 checkCapacity();
                 return true;
             }

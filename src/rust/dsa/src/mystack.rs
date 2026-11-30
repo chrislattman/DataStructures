@@ -37,16 +37,22 @@ impl<T: PartialEq + Copy> MyStack<T> {
         if self.array.capacity() == 0 {
             self.array = Vec::with_capacity(DEFAULT_CAPACITY_STACK);
         } else if self.size == self.array.capacity() {
-            let mut new_array = Vec::with_capacity(self.size * 2);
-            new_array[..self.size].copy_from_slice(&self.array);
-            self.array = new_array;
+            self.resize(self.size * 2);
         } else if self.array.capacity() > MIN_ARR_LEN_THRESHOLD_STACK
             && self.size * 2 < self.array.capacity()
         {
-            let mut new_array = Vec::with_capacity(self.array.capacity() / 2);
-            new_array[..self.size].copy_from_slice(&self.array[..self.size]);
-            self.array = new_array;
+            self.resize(self.array.capacity() / 2);
         }
+    }
+
+    /// Moves the elements into a new internal array with the given capacity.
+    ///
+    /// `Vec::with_capacity` returns an *empty* Vec (len 0), so the elements
+    /// are appended with `extend_from_slice` rather than written by index.
+    fn resize(&mut self, new_capacity: usize) {
+        let mut new_array = Vec::with_capacity(new_capacity);
+        new_array.extend_from_slice(&self.array[..self.size]);
+        self.array = new_array;
     }
 }
 
@@ -90,6 +96,7 @@ impl<T: PartialEq + Copy + Display> MyStack<T> {
         }
         let element = self.array[self.size - 1];
         self.size -= 1;
+        self.array.truncate(self.size);
         self.check_capacity();
         Some(element)
     }
@@ -97,7 +104,8 @@ impl<T: PartialEq + Copy + Display> MyStack<T> {
     /// Inserts an element at the top of this stack.
     pub fn push(&mut self, element: T) {
         self.check_capacity();
-        self.array[self.size] = element;
+        // The Vec's len tracks size, so append rather than index past the end.
+        self.array.push(element);
         self.size += 1;
     }
 
@@ -118,5 +126,29 @@ impl<T: PartialEq + Copy + Display> MyStack<T> {
         }
         sb.push(']');
         sb
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_push_pop() {
+        let mut mystack = MyStack::new();
+        assert_eq!(None, mystack.pop());
+        for i in 0..500 {
+            mystack.push(i);
+        }
+        assert_eq!(500, mystack.size());
+        assert_eq!(Some(499), mystack.peek());
+        for i in (50..500).rev() {
+            assert_eq!(Some(i), mystack.pop());
+        }
+        assert_eq!(50, mystack.size());
+        mystack.clear();
+        assert!(mystack.is_empty());
+        mystack.push(7);
+        assert_eq!(Some(7), mystack.peek());
     }
 }

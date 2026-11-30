@@ -136,6 +136,18 @@ class MyArrayListTest {
         assertEquals(0, spyList.size());
     }
 
+    @Test
+    void testHashCodeMatchesEquals() {
+        MyArrayList<Integer> a = new MyArrayList<>();
+        MyArrayList<Integer> b = new MyArrayList<>(50);
+        for (int i = 0; i < 20; i++) {
+            a.add(i);
+            b.add(i);
+        }
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+    }
+
     @AfterEach
     void tearDown() {
 

@@ -97,8 +97,10 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
 
     @Override
     public boolean containsValue(Object value) {
-        for (V v : values) {
-            if (value.equals(v)) {
+        for (int i = 0; i < keys.length; i++) {
+            // Removed entries keep their value as a tombstone, so only count
+            // slots that still hold a key.
+            if (keys[i] != null && value.equals(values[i])) {
                 return true;
             }
         }
@@ -119,9 +121,14 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
         if (obj.size() != size) {
             return false;
         }
-        MyList<?> objKeys = obj.keyList();
-        MyList<?> objValues = obj.values();
-        return objKeys.equals(keyList()) && objValues.equals(values());
+        // Compare by content, not slot order: equal maps with different
+        // capacities or insertion histories store entries in different slots.
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i] != null && !values[i].equals(obj.get(keys[i]))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -135,9 +142,9 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
             return null;
         }
         int mapLength = keys.length;
-        int hash = Math.abs(key.hashCode());
+        int hash = key.hashCode();
         for (int i = 0; i < mapLength; i++) {
-            int mapIndex = (hash + i * i) % mapLength;
+            int mapIndex = probeIndex(hash, i, mapLength);
             K currentKey = keys[mapIndex];
             if (key.equals(currentKey)) {
                 return values[mapIndex];
@@ -151,7 +158,15 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: a sum over entries does not depend on
+        // which slots they occupy.
+        int hash = 0;
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i] != null) {
+                hash += keys[i].hashCode() ^ values[i].hashCode();
+            }
+        }
+        return hash;
     }
 
     @Override
@@ -186,9 +201,9 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
             return null;
         }
         int mapLength = keys.length;
-        int hash = Math.abs(key.hashCode());
+        int hash = key.hashCode();
         for (int i = 0; i < mapLength; i++) {
-            int mapIndex = (hash + i * i) % mapLength;
+            int mapIndex = probeIndex(hash, i, mapLength);
             K currentKey = keys[mapIndex];
             if (key.equals(currentKey)) {
                 keys[mapIndex] = null;
@@ -208,9 +223,9 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
             return false;
         }
         int mapLength = keys.length;
-        int hash = Math.abs(key.hashCode());
+        int hash = key.hashCode();
         for (int i = 0; i < mapLength; i++) {
-            int mapIndex = (hash + i * i) % mapLength;
+            int mapIndex = probeIndex(hash, i, mapLength);
             K currentKey = keys[mapIndex];
             V currentValue = values[mapIndex];
             if (key.equals(currentKey) && value.equals(currentValue)) {
@@ -262,9 +277,9 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
     @Override
     public MyList<V> values() {
         MyList<V> list = new MyArrayList<>();
-        for (V value : values) {
-            if (value != null) {
-                list.add(value);
+        for (int i = 0; i < keys.length; i++) {
+            if (keys[i] != null) {
+                list.add(values[i]);
             }
         }
         return list;
@@ -297,9 +312,9 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
             return insert(key, newValue, oldValue, addOnlyIfAbsent,
                 addOnlyIfKeyExists);
         }
-        int hash = Math.abs(key.hashCode());
+        int hash = key.hashCode();
         for (int i = 0; i < mapLength; i++) {
-            int mapIndex = (hash + i * i) % mapLength;
+            int mapIndex = probeIndex(hash, i, mapLength);
             K currentKey = keys[mapIndex];
             if (currentKey == null) {
                 if (!addOnlyIfKeyExists) {
@@ -331,16 +346,31 @@ public class MyHashMap<K, V> implements MyMap<K, V> {
      * has been surpassed.
      */
     private void resizeMap() {
-        K[] keysCopy = (K[]) new Object[keys.length];
-        V[] valuesCopy = (V[]) new Object[values.length];
-        System.arraycopy(keys, 0, keysCopy, 0, keys.length);
-        System.arraycopy(values, 0, valuesCopy, 0, values.length);
-        K[] newKeys = (K[]) new Object[keys.length * 2];
-        V[] newValues = (V[]) new Object[values.length * 2];
-        keys = newKeys;
-        values = newValues;
-        for (int i = 0; i < keys.length; i++) {
-            put(keysCopy[i], valuesCopy[i]);
+        K[] oldKeys = keys;
+        V[] oldValues = values;
+        keys = (K[]) new Object[oldKeys.length * 2];
+        values = (V[]) new Object[oldValues.length * 2];
+        size = 0;
+        // Re-insert live entries only (tombstones from removals are dropped).
+        for (int i = 0; i < oldKeys.length; i++) {
+            if (oldKeys[i] != null) {
+                put(oldKeys[i], oldValues[i]);
+            }
         }
+    }
+
+    /**
+     * Computes the slot to check on the i-th probe for a key's hash.
+     * Uses long arithmetic and floorMod so the result is never negative,
+     * even for Integer.MIN_VALUE hashes or when hash + i * i overflows int.
+     *
+     * @param hash key's hash code
+     * @param i probe number
+     * @param mapLength number of slots in this map
+     * @return slot index in [0, mapLength)
+     */
+    private static int probeIndex(int hash, int i, int mapLength) {
+        long probe = (long) hash + (long) i * i;
+        return (int) Math.floorMod(probe, (long) mapLength);
     }
 }

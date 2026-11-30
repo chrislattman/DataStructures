@@ -27,6 +27,21 @@ class MyHashSetTest {
         assertTrue(true, "Not true");
     }
 
+    @Test
+    void testEqualsAndHashCodeIgnoreCapacity() {
+        MyHashSet<Integer> a = new MyHashSet<>();
+        MyHashSet<Integer> b = new MyHashSet<>(4);
+        for (int i = 1; i <= 50; i++) {
+            a.add(i);
+            b.add(51 - i);
+        }
+        assertEquals(50, a.size());
+        assertEquals(a, b);
+        assertEquals(a.hashCode(), b.hashCode());
+        b.remove(7);
+        assertNotEquals(a, b);
+    }
+
     @AfterEach
     void tearDown() {
 

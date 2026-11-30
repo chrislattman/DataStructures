@@ -1,6 +1,7 @@
 #pragma once
 
-#include <cstring>
+#include <algorithm>
+#include <utility>
 #include <optional>
 #include <sstream>
 
@@ -33,17 +34,24 @@ private:
       array = new T[defaultCapacity];
       array_length = defaultCapacity;
     } else if (array_size == array_length) {
-      T *newArray = new T[array_size * 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length * 2);
     } else if (array_length > minArrLenThreshold &&
                array_size * 2 < array_length) {
-      T *newArray = new T[array_length / 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length / 2);
     }
+  }
+
+  /// @brief Moves the elements into a new internal array of the given length.
+  ///
+  /// @param newLength length of the new internal array
+  void resize(unsigned int newLength) {
+    T *newArray = new T[newLength];
+    // std::move (not memcpy) so types that own memory, e.g. std::string,
+    // are transferred properly instead of being shallow-copied.
+    std::move(array, array + array_size, newArray);
+    delete[] array;
+    array = newArray;
+    array_length = newLength;
   }
 
 public:
@@ -60,7 +68,7 @@ public:
   /// @param stack other stack to deep copy from
   MyStack(const MyStack<T> &stack) {
     array = new T[stack.array_length];
-    memcpy(array, stack.array, stack.array_size * sizeof(T));
+    std::copy(stack.array, stack.array + stack.array_size, array);
     array_length = stack.array_length;
     array_size = stack.array_size;
   }
@@ -72,11 +80,11 @@ public:
   /// @return updated version of assignee stack
   MyStack &operator=(const MyStack<T> &stack) {
     if (this != &stack) {
-      delete[] array;
-      array = new T[stack.array_length];
-      memcpy(array, stack.array, stack.array_size * sizeof(T));
-      array_length = stack.array_length;
-      array_size = stack.array_size;
+      // Copy-and-swap: if copying throws, *this is left unchanged.
+      auto tmp(stack);
+      std::swap(array, tmp.array);
+      std::swap(array_size, tmp.array_size);
+      std::swap(array_length, tmp.array_length);
     }
     return *this;
   }
@@ -163,7 +171,7 @@ public:
   /// @return array of stack elements
   T *toArray() const {
     T *arrayCopy = new T[array_size];
-    memcpy(arrayCopy, array, array_size * sizeof(T));
+    std::copy(array, array + array_size, arrayCopy);
     return arrayCopy;
   }
 

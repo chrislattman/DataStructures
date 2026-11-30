@@ -12,6 +12,11 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @param <T> data type
  */
 public class MySPSCArrayQueue<T> {
+    /**
+     * Largest allowed k: 1 << 31 overflows int.
+     */
+    private static final int MAX_K = 30;
+
     private final int mask;
     private final T[] buffer;
     // long p1,p2,p3,p4,p5,p6,p7,p8;    // padding to avoid false sharing on same 64 byte cache line
@@ -24,9 +29,14 @@ public class MySPSCArrayQueue<T> {
      * Constructs a lock-free SPSC queue with the given capacity.
      *
      * @param k the value such that this queue has a usable capacity of 2^k - 1
+     * @throws IllegalArgumentException if k is not between 0 and 30
      */
     @SuppressWarnings("unchecked")
     public MySPSCArrayQueue(int k) {
+        if (k < 0 || k > MAX_K) {
+            // 1 << 31 overflows int (and Java arrays can't be that large).
+            throw new IllegalArgumentException("k must be between 0 and 30");
+        }
         int capacity = 1 << k;
         this.mask = capacity - 1;
         this.buffer = (T[]) new Object[capacity];

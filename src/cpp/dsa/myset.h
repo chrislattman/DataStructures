@@ -7,6 +7,9 @@
 /// @tparam T data type
 template <typename T> class MySet {
 public:
+  /// @brief Frees dynamically allocated resources.
+  virtual ~MySet() {};
+
   /// @brief Inserts an element into this set if it is not already there.
   ///
   /// @param element element to add

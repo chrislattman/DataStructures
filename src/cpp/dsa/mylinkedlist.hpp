@@ -2,6 +2,7 @@
 
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 #include "mylist.h"
 
@@ -51,22 +52,27 @@ public:
   /// another linked list.
   ///
   /// @param list other linked list to deep copy from
-  MyLinkedList(const MyLinkedList<T> &list) {
-    if (list.list_size > 0) {
-      head = new Node();
-      head->data = list.head->data;
-      Node *curr = head;
-      Node *otherCurr = list.head->next;
-      while (otherCurr != nullptr) {
-        curr->next = new Node();
-        curr->next->data = otherCurr->data;
-        curr = curr->next;
-        otherCurr = otherCurr->next;
+  MyLinkedList(const MyLinkedList<T> &list) : head(nullptr), list_size(0) {
+    try {
+      Node *tail = nullptr;
+      for (Node *otherCurr = list.head; otherCurr != nullptr;
+           otherCurr = otherCurr->next) {
+        // Construct node and data together: if T's copy throws, the
+        // new-expression frees the node's memory automatically.
+        Node *newNode = new Node{otherCurr->data, nullptr};
+        if (tail == nullptr) {
+          head = newNode;
+        } else {
+          tail->next = newNode;
+        }
+        tail = newNode;
+        ++list_size;
       }
-      list_size = list.list_size;
-    } else {
-      head = nullptr;
-      list_size = 0;
+    } catch (...) {
+      // Destructor won't run for a partially constructed object, so free any
+      // nodes already allocated before rethrowing.
+      clear();
+      throw;
     }
   }
 
@@ -77,21 +83,11 @@ public:
   /// @return updated version of assignee list
   MyLinkedList &operator=(const MyLinkedList<T> &list) {
     if (this != &list) {
-      clear();
-      if (list.list_size > 0) {
-        head = new Node();
-        head->data = list.head->data;
-        Node *curr = head;
-        Node *otherCurr = list.head->next;
-        while (otherCurr != nullptr) {
-          curr->next = new Node();
-          curr->next->data = otherCurr->data;
-          curr = curr->next;
-          otherCurr = otherCurr->next;
-        }
-        list_size = list.list_size;
-      }
-    }
+      // Copy-and-swap: if copying throws, *this is left unchanged.
+      MyLinkedList tmp(list);
+      std::swap(head, tmp.head);
+      std::swap(list_size, tmp.list_size);
+    } // tmp's destructor frees the old nodes
     return *this;
   }
 
@@ -109,11 +105,9 @@ public:
       return std::unexpected(e.what());
     }
     if (isEmpty()) {
-      head = new Node();
-      head->data = element;
+      head = new Node{element, nullptr};
     } else {
-      Node *newNode = new Node();
-      newNode->data = element;
+      Node *newNode = new Node{element, nullptr};
       if (index == 0) {
         newNode->next = head;
         head = newNode;
@@ -248,8 +242,10 @@ public:
       return std::unexpected(e.what());
     }
     if (index == 0) {
-      T oldValue = head->data;
-      head = head->next;
+      Node *oldHead = head;
+      T oldValue = oldHead->data;
+      head = oldHead->next;
+      delete oldHead;
       --list_size;
       return oldValue;
     }
@@ -258,8 +254,10 @@ public:
     for (unsigned int i = 0; i < stop; i++) {
       current = current->next;
     }
-    T oldValue = current->next->data;
-    current->next = current->next->next;
+    Node *target = current->next;
+    T oldValue = target->data;
+    current->next = target->next;
+    delete target;
     --list_size;
     return oldValue;
   }
@@ -270,7 +268,9 @@ public:
   /// @return true if successful, false otherwise
   bool removeElement(const T &element) {
     if (head != nullptr && element == head->data) {
-      head = head->next;
+      Node *oldHead = head;
+      head = oldHead->next;
+      delete oldHead;
       --list_size;
       return true;
     }
@@ -278,6 +278,7 @@ public:
       Node *nextNode = current->next;
       if (nextNode != nullptr && element == nextNode->data) {
         current->next = nextNode->next;
+        delete nextNode;
         --list_size;
         return true;
       }

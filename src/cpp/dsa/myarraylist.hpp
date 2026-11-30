@@ -1,6 +1,7 @@
 #pragma once
 
-#include <cstring>
+#include <algorithm>
+#include <utility>
 #include <sstream>
 #include <stdexcept>
 
@@ -41,17 +42,24 @@ private:
       array = new T[defaultCapacity];
       array_length = defaultCapacity;
     } else if (array_size == array_length) {
-      T *newArray = new T[array_size * 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length * 2);
     } else if (array_length > minArrLenThreshold &&
                array_size * 2 < array_length) {
-      T *newArray = new T[array_length / 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length / 2);
     }
+  }
+
+  /// @brief Moves the elements into a new internal array of the given length.
+  ///
+  /// @param newLength length of the new internal array
+  void resize(unsigned int newLength) {
+    T *newArray = new T[newLength];
+    // std::move (not memcpy) so types that own memory, e.g. std::string,
+    // are transferred properly instead of being shallow-copied.
+    std::move(array, array + array_size, newArray);
+    delete[] array;
+    array = newArray;
+    array_length = newLength;
   }
 
   /// @brief Helper function for index validation.
@@ -85,7 +93,7 @@ public:
   /// @param list other array list to deep copy from
   MyArrayList(const MyArrayList<T> &list) {
     array = new T[list.array_length];
-    memcpy(array, list.array, list.array_size * sizeof(T));
+    std::copy(list.array, list.array + list.array_size, array);
     array_length = list.array_length;
     array_size = list.array_size;
   }
@@ -97,11 +105,11 @@ public:
   /// @return updated version of assignee array list
   MyArrayList &operator=(const MyArrayList<T> &list) {
     if (this != &list) {
-      delete[] array;
-      array = new T[list.array_length];
-      memcpy(array, list.array, list.array_size * sizeof(T));
-      array_length = list.array_length;
-      array_size = list.array_size;
+      // Copy-and-swap: if copying throws, *this is left unchanged.
+      auto tmp(list);
+      std::swap(array, tmp.array);
+      std::swap(array_size, tmp.array_size);
+      std::swap(array_length, tmp.array_length);
     }
     return *this;
   }
@@ -122,10 +130,9 @@ public:
       return std::unexpected(e.what());
     }
     checkCapacity();
-    if (MAX(array_size, index) == array_size) { // index < array_size
-      memmove(array + index + 1, array + index,
-              (array_size - index) * sizeof(T));
-    }
+    // Shift elements at [index, array_size) one slot right.
+    std::move_backward(array + index, array + array_size,
+                       array + array_size + 1);
     array[index] = element;
     ++array_size;
     return {};
@@ -247,8 +254,7 @@ public:
     T element = array[index];
     --array_size;
     if (index < array_size) {
-      memmove(array + index, array + index + 1,
-              (array_size - index) * sizeof(T));
+      std::move(array + index + 1, array + array_size + 1, array + index);
     }
     checkCapacity();
     return element;
@@ -263,7 +269,7 @@ public:
       if (element == array[i]) {
         --array_size;
         if (i < array_size) {
-          memmove(array + i, array + i + 1, (array_size - i) * sizeof(T));
+          std::move(array + i + 1, array + array_size + 1, array + i);
         }
         checkCapacity();
         return true;
@@ -299,7 +305,7 @@ public:
   /// @return array of list elements
   T *toArray() const override {
     T *arrayCopy = new T[array_size];
-    memcpy(arrayCopy, array, array_size * sizeof(T));
+    std::copy(array, array + array_size, arrayCopy);
     return arrayCopy;
   }
 

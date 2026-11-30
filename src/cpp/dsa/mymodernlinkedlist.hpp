@@ -43,6 +43,13 @@ private:
   unsigned int list_size = 0;
 
 public:
+  MyModernLinkedList() = default;
+
+  /// @brief Frees dynamically allocated resources. Nodes are released one at a
+  /// time; otherwise each unique_ptr destroys the next node recursively, which
+  /// overflows the stack on long lists.
+  virtual ~MyModernLinkedList() { clear(); }
+
   /// @brief Inserts an element at the specified index.
   ///
   /// @param index index to add element
@@ -83,7 +90,11 @@ public:
 
   /// @brief Empties this list of all elements.
   void clear() {
-    head.reset();
+    while (head != nullptr) {
+      // Detach the rest of the list before freeing the head node, so each
+      // destructor call only ever frees one node.
+      head = std::move(head->next);
+    }
     list_size = 0;
   }
 

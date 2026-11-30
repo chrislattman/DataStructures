@@ -8,6 +8,11 @@ package dsa;
 @SuppressWarnings("unchecked")
 public class MyArrayQueue<T> implements MyQueue<T> {
     /**
+     * Multiplier used when combining element hashes in hashCode().
+     */
+    private static final int HASH_MULTIPLIER = 31;
+
+    /**
      * Internal array used by this array queue.
      */
     private T[] array;
@@ -79,7 +84,12 @@ public class MyArrayQueue<T> implements MyQueue<T> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: equal contents give equal hashes.
+        int hash = 1;
+        for (Object element : toArray()) {
+            hash = HASH_MULTIPLIER * hash + java.util.Objects.hashCode(element);
+        }
+        return hash;
     }
 
     @Override
@@ -112,6 +122,7 @@ public class MyArrayQueue<T> implements MyQueue<T> {
         T element = array[0];
         --size;
         System.arraycopy(array, 1, array, 0, size);
+        array[size] = null; // drop stale reference so it can be GC'd
         checkCapacity();
         return element;
     }

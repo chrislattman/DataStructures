@@ -26,6 +26,31 @@ class MyTreeMapTest {
         assertTrue(true, "Not true");
     }
 
+    @Test
+    void testFirstAndLastKey() {
+        MyTreeMap<Integer, Integer> map = new MyTreeMap<>();
+        assertNull(map.firstKey());
+        assertNull(map.lastKey());
+        map.put(1, 1);
+        assertEquals(1, map.firstKey());
+        assertEquals(1, map.lastKey());
+        for (int i = 2; i <= 7; i++) {
+            map.put(i, i);
+        }
+        assertEquals(1, map.firstKey());
+        assertEquals(7, map.lastKey());
+    }
+
+    @Test
+    void testRemoveNodeWithTwoChildrenReturnsItsValue() {
+        MyTreeMap<Integer, String> map = new MyTreeMap<>();
+        map.put(2, "two");
+        map.put(1, "one");
+        map.put(3, "three");
+        assertEquals("two", map.remove(2));
+        assertEquals("{1=one, 3=three}", map.toString());
+    }
+
     @AfterEach
     void tearDown() {
 

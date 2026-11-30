@@ -48,7 +48,6 @@ public class MyTreeSet<T extends Comparable<? super T>> implements MySet<T> {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public boolean equals(Object object) {
         if (object == this) {
             return true;
@@ -56,14 +55,17 @@ public class MyTreeSet<T extends Comparable<? super T>> implements MySet<T> {
         if (object == null) {
             return false;
         }
-        if (!(object instanceof MyHashSet<?> obj)) {
+        if (!(object instanceof MyTreeSet<?> obj)) {
             return false;
         }
         if (obj.size() != size()) {
             return false;
         }
-        T[] elements = (T[]) obj.toArray();
-        T[] array = (T[]) toArray();
+        // Object[], not T[]: T erases to Comparable, so casting toArray()'s
+        // Object[] to T[] throws ClassCastException. Tree sets are sorted, so
+        // comparing in order is correct here.
+        Object[] elements = obj.toArray();
+        Object[] array = toArray();
         for (int i = 0; i < array.length; i++) {
             if (!elements[i].equals(array[i])) {
                 return false;
@@ -94,7 +96,11 @@ public class MyTreeSet<T extends Comparable<? super T>> implements MySet<T> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        int hash = 0;
+        for (Object element : toArray()) {
+            hash += element.hashCode();
+        }
+        return hash;
     }
 
     /**

@@ -64,7 +64,6 @@ public class MyHashSet<T> implements MySet<T> {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public boolean equals(Object object) {
         if (object == this) {
             return true;
@@ -78,10 +77,11 @@ public class MyHashSet<T> implements MySet<T> {
         if (obj.size() != size()) {
             return false;
         }
-        T[] elements = (T[]) obj.toArray();
-        T[] array = (T[]) toArray();
-        for (int i = 0; i < array.length; i++) {
-            if (!elements[i].equals(array[i])) {
+        // Same size and every element there is also here. Comparing toArray()
+        // output in order is wrong for hash sets: equal sets with different
+        // capacities store elements in different orders.
+        for (Object element : obj.toArray()) {
+            if (!contains(element)) {
                 return false;
             }
         }
@@ -90,7 +90,12 @@ public class MyHashSet<T> implements MySet<T> {
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        // Must agree with equals: sum of element hashes is order-independent.
+        int hash = 0;
+        for (Object element : toArray()) {
+            hash += element.hashCode();
+        }
+        return hash;
     }
 
     @Override

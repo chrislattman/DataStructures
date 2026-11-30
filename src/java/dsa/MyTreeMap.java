@@ -90,16 +90,17 @@ public class MyTreeMap<K extends Comparable<? super K>, V>
     /**
      * Returns the smallest key.
      *
-     * @return first key
+     * @return first (smallest) key, or null if this map is empty
      */
     public K firstKey() {
-        K key = null;
+        if (root == null) {
+            return null;
+        }
         Node<K, V> current = root;
         while (current.left != null) {
-            key = current.key;
             current = current.left;
         }
-        return key;
+        return current.key;
     }
 
     /**
@@ -138,7 +139,13 @@ public class MyTreeMap<K extends Comparable<? super K>, V>
 
     @Override
     public int hashCode() {
-        return super.hashCode();
+        int hash = 0;
+        MyArrayList<K> keys = keyList();
+        MyArrayList<V> values = values();
+        for (int i = 0; i < size; i++) {
+            hash += keys.get(i).hashCode() ^ values.get(i).hashCode();
+        }
+        return hash;
     }
 
     /**
@@ -176,16 +183,17 @@ public class MyTreeMap<K extends Comparable<? super K>, V>
     /**
      * Returns the largest key.
      *
-     * @return last key
+     * @return last (largest) key, or null if this map is empty
      */
     public K lastKey() {
-        K key = null;
+        if (root == null) {
+            return null;
+        }
         Node<K, V> current = root;
         while (current.right != null) {
-            key = current.key;
             current = current.right;
         }
-        return key;
+        return current.key;
     }
 
     /**
@@ -451,9 +459,13 @@ public class MyTreeMap<K extends Comparable<? super K>, V>
                 while (successor.left != null) {
                     successor = successor.left;
                 }
+                V removedValue = node.value;
                 node.key = successor.key;
                 node.value = successor.value;
                 node.right = delete(node.right, successor.key, successor.value);
+                // The recursive delete records the successor's value; report
+                // the value that was actually removed instead.
+                previousValue = removedValue;
             }
         } else {
             return node;

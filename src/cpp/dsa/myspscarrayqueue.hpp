@@ -27,7 +27,8 @@ public:
   ///
   /// @param k the value such that this queue has a usable capacity of 2^k - 1
   MySPSCArrayQueue(size_t k)
-      : mask((1 << k) - 1), buffer(new T[(1 << k)]), head(0), tail(0) {}
+      : mask((size_t{1} << k) - 1), buffer(new T[size_t{1} << k]), head(0),
+        tail(0) {}
 
   /// @brief Frees dynamically allocated resources.
   virtual ~MySPSCArrayQueue() { delete[] buffer; }

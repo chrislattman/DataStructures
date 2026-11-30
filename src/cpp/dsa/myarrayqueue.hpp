@@ -1,6 +1,7 @@
 #pragma once
 
-#include <cstring>
+#include <algorithm>
+#include <utility>
 #include <sstream>
 #include <stdexcept>
 
@@ -35,17 +36,24 @@ private:
       array = new T[defaultCapacity];
       array_length = defaultCapacity;
     } else if (array_size == array_length) {
-      T *newArray = new T[array_size * 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length * 2);
     } else if (array_length > minArrLenThreshold &&
                array_size * 2 < array_length) {
-      T *newArray = new T[array_length / 2];
-      memcpy(newArray, array, array_size * sizeof(T));
-      delete[] array;
-      array = newArray;
+      resize(array_length / 2);
     }
+  }
+
+  /// @brief Moves the elements into a new internal array of the given length.
+  ///
+  /// @param newLength length of the new internal array
+  void resize(unsigned int newLength) {
+    T *newArray = new T[newLength];
+    // std::move (not memcpy) so types that own memory, e.g. std::string,
+    // are transferred properly instead of being shallow-copied.
+    std::move(array, array + array_size, newArray);
+    delete[] array;
+    array = newArray;
+    array_length = newLength;
   }
 
 public:
@@ -69,7 +77,7 @@ public:
   /// @param queue other array queue to deep copy from
   MyArrayQueue(const MyArrayQueue<T> &queue) {
     array = new T[queue.array_length];
-    memcpy(array, queue.array, queue.array_size * sizeof(T));
+    std::copy(queue.array, queue.array + queue.array_size, array);
     array_length = queue.array_length;
     array_size = queue.array_size;
   }
@@ -81,11 +89,11 @@ public:
   /// @return updated version of assignee array queue
   MyArrayQueue &operator=(const MyArrayQueue<T> &queue) {
     if (this != &queue) {
-      delete[] array;
-      array = new T[queue.array_length];
-      memcpy(array, queue.array, queue.array_size * sizeof(T));
-      array_length = queue.array_length;
-      array_size = queue.array_size;
+      // Copy-and-swap: if copying throws, *this is left unchanged.
+      auto tmp(queue);
+      std::swap(array, tmp.array);
+      std::swap(array_size, tmp.array_size);
+      std::swap(array_length, tmp.array_length);
     }
     return *this;
   }
@@ -160,7 +168,7 @@ public:
     }
     T element = array[0];
     --array_size;
-    memmove(array, array + 1, array_size * sizeof(T));
+    std::move(array + 1, array + array_size + 1, array);
     checkCapacity();
     return element;
   }
@@ -175,7 +183,7 @@ public:
   /// @return array of queue elements
   T *toArray() const {
     T *arrayCopy = new T[array_size];
-    memcpy(arrayCopy, array, array_size * sizeof(T));
+    std::copy(array, array + array_size, arrayCopy);
     return arrayCopy;
   }
 

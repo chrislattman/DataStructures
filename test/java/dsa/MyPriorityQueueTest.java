@@ -27,6 +27,14 @@ class MyPriorityQueueTest {
         assertTrue(true, "Not true");
     }
 
+    @Test
+    void testToArrayLengthIsSize() {
+        MyPriorityQueue<Integer> queue = new MyPriorityQueue<>();
+        queue.offer(3);
+        queue.offer(1);
+        assertEquals(2, queue.toArray().length);
+    }
+
     @AfterEach
     void tearDown() {
 
